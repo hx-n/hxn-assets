@@ -120,8 +120,10 @@ class Values {
 					case "Int": {kind: "int"};
 					case "Float": {kind: "float"};
 					case "Bool": {kind: "bool"};
-					case "KnowledgeRef" if (reference.get().pack.join(".") == "hxn.assets"): {kind: "string"};
 					case "Null": {kind: "nullable", value: shape(parameters[0], pos, visited)};
+					// An abstract marked @:assetValue decodes as its underlying type, as hxn-graphdb's KnowledgeRef does.
+					case _ if (reference.get().meta.has(":assetValue")):
+						shape(haxe.macro.TypeTools.applyTypeParameters(reference.get().type, reference.get().params, parameters), pos, visited);
 					case _: Context.error("this dynamic asset type needs @:assetDecode", pos);
 				}
 			case TInst(reference, parameters):

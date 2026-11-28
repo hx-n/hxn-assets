@@ -1,17 +1,17 @@
 {
   "name": "hxn-assets",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "license": "Apache",
   "url": "https://github.com/hx-n/hxn-assets",
-  "description": "Typed assets, asynchronous loading and semantic knowledge metadata",
+  "description": "Typed assets, catalogs and asynchronous loading for Haxe",
   "contributors": [
     "darmie"
   ],
-  "releasenote": "New schemas store array facts as KyuGraph list columns, which IN filters on. The hxn assets commands use hxn.cli from hxn 0.3.11. hxn-file reads the assets of an APK that hxn builds.",
+  "releasenote": "The knowledge graph moved to hxn-graphdb, and hxn-assets is Haxe only, with no native library. hxn assets build is gone, because it only chose the graph engine. A dynamic asset type decodes an abstract marked @:assetValue as its underlying type.",
   "classPath": "src",
   "dependencies": {
-    "hxn": "0.3.11",
-    "hxn-file": "0.2.3",
+    "hxn": "0.3.13",
+    "hxn-file": "0.3.0",
     "format": "3.8.0"
   },
   "hxn": {

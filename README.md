@@ -10,10 +10,10 @@ annotated assets, dependency loading and optional content addressing. Both work
 on native and browser runtimes through hxn; applications can use hxn-file alone.
 
 ```text
-haxelib install hxn-assets 0.2.3
+haxelib install hxn-assets 0.3.0
 ```
 
-This installs hxn-file too. Use `haxelib install hxn-file 0.2.3` for file I/O alone.
+This installs hxn-file too. Use `haxelib install hxn-file 0.3.0` for file I/O alone.
 
 ## hxn-file: files, saves and preferences
 
@@ -62,28 +62,11 @@ dependencies, verifies content IDs and caches bounded byte payloads.
 See the [hxn-assets API](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/README.md)
 for dynamic fields, remote streams and the `hxn assets` CLI commands.
 
-Knowledge metadata selects typed identities, facts, relationships and world-space
-bounds from assets and live state. See the
-[lore, progress and NPC example](https://github.com/hx-n/hxn-assets/tree/main/examples/knowledge)
-and [knowledge guide](https://github.com/hx-n/hxn-assets/blob/main/docs/knowledge.md).
-The included KnowledgeGraph accepts the same versioned snapshots.
+[hxn-graphdb](https://github.com/hx-n/hxn-graphdb) captures typed knowledge
+from assets and live state into an embedded graph database.
 
 The [design](https://github.com/hx-n/hxn-assets/blob/main/docs/design.md) and
 [conventions](https://github.com/hx-n/hxn-assets/blob/main/docs/conventions.md)
 cover ownership, platform behavior and verification. Each package retains its
 own license and third-party notices: [hxn-file](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-file/third-party/NOTICES.md)
 and [hxn-assets](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/third-party/NOTICES.md).
-
-## Embedded knowledge graph
-
-`hxn.assets.KnowledgeGraph` is included with prebuilt bindings for desktop,
-mobile and browser targets. Use it as the sink for annotated lore, progress,
-NPC relationships and spatial state, then query through the Haxe Cypher API.
-Save and load portable checkpoints with `hxn.file.Storage`, including browser
-IndexedDB. See the [knowledge guide](https://github.com/hx-n/hxn-assets/blob/main/docs/knowledge.md)
-and [game example](https://github.com/hx-n/hxn-assets/tree/main/examples/knowledge).
-
-Compile with `hxn assets build --jit app.hxml` or `--no-jit` to choose a prebuilt
-engine. The default selects available JIT, otherwise scalar. Desktop and Android
-include both; iOS and wasm use scalar/vectorized queries. Haxe consumers need no
-Rust tooling or extra graph package.

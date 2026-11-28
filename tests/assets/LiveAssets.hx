@@ -17,6 +17,9 @@ class LiveAssets {
 	@:asset("json", "runtime/freeform.payload") @:dynamicAsset @:assetFormat("json")
 	public static var Json:Dynamic;
 
+	@:asset("reference", "runtime/reference.payload") @:dynamicAsset
+	public static var Reference:{id:String, lore:LoreId};
+
 	public static function decodeCount(bytes:haxe.io.Bytes):Int {
 		final value = Std.parseInt(bytes.toString());
 		if (value == null)
@@ -24,3 +27,7 @@ class LiveAssets {
 		return value;
 	}
 }
+
+/** An identifier that decodes from JSON as its underlying String. **/
+@:assetValue
+abstract LoreId(String) from String to String {}

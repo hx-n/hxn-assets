@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build both haxelibs and supported graph variants for one release platform."""
+"""Build the hxn-file haxelib for one release platform. hxn-assets has no native part."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -12,16 +12,11 @@ def main():
     parser.add_argument("--target")
     parser.add_argument("--wasm", action="store_true")
     parser.add_argument("--threads", action="store_true")
-    parser.add_argument("--jit", action="store_true")
     parser.add_argument("--cli", default="hxn")
     parser.add_argument("--out", type=Path, default=ROOT / "target/release-part")
     args = parser.parse_args()
     flags = (["--target", args.target] if args.target else []) + (["--wasm"] if args.wasm else []) + (["--threads"] if args.threads else [])
-    builds = [("packages/hxn-file", "file"), ("packages/hxn-assets", "assets")]
-    if args.jit:
-        assert not args.wasm and (not args.target or "ios" not in args.target), "JIT is unavailable on this release target"
-        builds.append(("adapters/kyugraph-jit", "assets/variants/jit"))
-    for source, destination in builds:
+    for source, destination in [("packages/hxn-file", "file")]:
         subprocess.run([args.cli, "package", *args.runtimes, "--release", *flags, "--out", str(args.out.resolve() / destination)], cwd=ROOT / source, timeout=2400, check=True)
 
 if __name__ == "__main__":

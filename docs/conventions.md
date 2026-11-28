@@ -22,18 +22,10 @@ plans, alternatives, measurements and unfinished work in those issues.
   Reserve hand-built catalogs for provider/import boundaries and low-level tests.
 - Canonical filesystem containment uses normalized host separators and directory
   boundaries. Logical asset keys retain their portable forward-slash syntax.
-- Knowledge metadata selects typed identities, facts, relations and spatial data.
-  Generate reads through Knowledge.capture (complete) or Knowledge.captureFields
-  (partial) and exclude unannotated state. Sinks replace a complete snapshot's
-  facts and outgoing links, update only a partial snapshot's selected ones, and
-  preserve source revisions, tombstones and replay. Keep complete-only batches
-  byte-identical to format version 1.
-  Follow the [knowledge contract](knowledge.md); KnowledgeGraph is included in the installed hxn-assets package on desktop,
-  mobile and browser targets. Projection remains opt-in through annotations and
-  publication; it is not a separate optional dependency. Rebuild typed containers after JSON decoding
-  before native array operations; dynamic JSON arrays are not typed string arrays.
+- An abstract marked `@:assetValue` decodes as its underlying type. hxn-assets
+  knows no other library's types by name.
 - Keep asset identity separate from logical addresses. Verify optional digests
-  before caching. Keep providers independent of service or graph implementations.
+  before caching. Keep providers independent of service implementations.
 - Keep remote values explicitly dynamic. Preserve WS message boundaries and HTTP
   chunk semantics, bound queues/results, close owned streams on unload/failure,
   and never fetch remote metadata URIs during compilation. Authentication belongs
@@ -48,13 +40,8 @@ plans, alternatives, measurements and unfinished work in those issues.
 Run `cargo fmt --all`, `cargo clippy --workspace --all-targets` and
 `cargo test --workspace`. Format hand-written Haxe with Haxe formatter.
 Run runtime programs under timeouts and repeat concurrent tests.
-`python3 tests/knowledge/run.py --ash <ash>` checks schema diagnostics, full DCE
-and compiler-server reuse. Add `--adapter` for native projection/replay checks. The adapter and internal JIT
-artifact crate are members of this workspace. Run scalar and JIT builds separately
-to avoid Cargo feature unification concealing a scalar regression. Installed
-consumer checks exercise both CLI flags without Rust, and portable checkpoint
-interchange. Native graph notices are owned by hxn-assets; preserve LLVM exception
-terms and keep graph dependencies out of hxn-file's inventory.
+Installed consumer checks run the asset and file programs against the released
+ZIPs without Rust.
 
 The file fixture is tests/check/Main.hx, selected by hxn-file's Cargo metadata.
 From packages/hxn-file, use `hxn run hl`, `hxn run hl --vm ash`, Ash's JIT and
@@ -62,12 +49,6 @@ interpreter options, `hxn run cpp` and `hxn run cppia`. Browser checks use
 `hxn run hl --wasm --threads --browser --vm <ash>` and
 `hxn run cpp --wasm --browser`, with and without `--threads`.
 Use an Ash version supporting wasm native libraries and page agents.
-
-Emscripten graph programs use an 8 MiB native stack for parsing and evaluation.
-KnowledgeGraph adds the link setting when used; byte-only asset programs keep
-their existing stack policy. Override with the Haxe define
-`hxn_assets_stack_size=<bytes>` when configuring the application. This is
-independent of heap growth and of the JIT build choice.
 
 Run `python3 tests/assets/run.py --hxn <hxn>` from the workspace root for the
 catalog/cache suite, typed embedded/dynamic values, annotation compile errors,
@@ -120,9 +101,8 @@ macOS and Windows. Browser runs real Chrome pages with Ash wasm and both
 Emscripten threading modes. The pinned hxn checkout lives under tests/.tools, outside restored Cargo target
 caches. All use the pinned hxn source/CLI and bounded
 runtime invocations; failed runtime logs are retained as CI artifacts.
-`tests/ci/run.py` runs each runtime's file, graph, asset and remote checks together.
-Its source graph fixtures use a file SDK built with the same profile and
-toolchain. The Ash browser fixture explicitly links both native archives.
+`tests/ci/run.py` runs each runtime's file, asset and remote checks together.
+Its asset fixtures use a file binding built with the same profile and toolchain.
 Release gates separately install the assembled prebuilt ZIPs with Rust disabled.
 Native fixture runners set the binding directory on the VM loader search path,
 including `PATH` on Windows, matching `hxn check`. Browser profile cleanup is
@@ -132,16 +112,11 @@ these CI workflows do not exercise mobile apps or device lifecycle transitions.
 
 ## Packaging and commits
 
-Both hxn-file and hxn-assets contain prebuilt native bindings. Retain each
-package's LICENSE. Generate file notices with scripts/third_party_notices.py
---package hxn-file --output packages/hxn-file/third-party, and graph notices with
---package hxn-assets-jit-build --output packages/hxn-assets/third-party/native.
-Include --extra-manifest <hxn>/Cargo.toml --extra-package hxn-hl in both commands
-for generated HashLink ABI notices. Verify inventories with --check. The graph
-inventory covers both variants. Retain the Haxe format codec's BSD terms in
-hxn-assets/third-party alongside the native inventory. The merged haxelib contains
-scalar bindings at its root and JIT bindings under variants/jit; consumers install
-one hxn-assets dependency and select through hxn assets build or its Haxe define.
+hxn-file contains prebuilt native bindings, and hxn-assets is Haxe only. Retain
+each package's LICENSE. Generate the file notices with
+`python3 scripts/third_party_notices.py --package hxn-file --output packages/hxn-file/third-party --extra-manifest <hxn>/Cargo.toml --extra-package hxn-hl`,
+and check them with `--check`. Retain the Haxe format codec's BSD terms in
+`packages/hxn-assets/third-party`.
 
 Commit and push only when requested. Commit messages are short, contain no
 assistant attribution and cite the full issue ID in a `git-bug:` trailer.
@@ -153,11 +128,12 @@ Git-bug synchronization is separate from source pushes and requires a request.
 Both haxelibs share the workspace version and a `v<version>` tag. The release
 workflow builds both native packages for desktop, iOS, Android (arm64, and
 x86_64 for emulators in CI), threaded Ash
-wasm and both Emscripten modes. Desktop and Android also build a JIT variant
-inside hxn-assets; iOS and wasm use scalar/vectorized evaluation. It merges platform binaries and checks the archives before
+wasm and both Emscripten modes. It merges the platform binaries of hxn-file,
+assembles hxn-assets from its sources, and checks that each ZIP is smaller than
+haxelib's limit of 2^28 bytes. It checks the archives before
 installing both ZIPs for native and real browser consumer checks. Tests use
 installed classes and binaries; test fixtures and Rust source
-stay outside the packages. Installed graph checks disable Rust tooling. Package skills and notices ship with their owner.
+stay outside the packages. Installed checks disable Rust tooling. Package skills and notices ship with their owner.
 Configure the repository's HAXELIB_PASSWORD secret for the darmie publisher.
 A manual workflow run validates and retains archives without publishing.
 After main CI passes, tag the same commit. A tag run publishes both archives

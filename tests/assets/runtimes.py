@@ -56,7 +56,7 @@ def main():
             run([cli, "build", target, *flags], cwd=ROOT / "packages/hxn-file")
             binding = "cppia" if mode == "cppia" else target + ("-wasm" if wasm else "") + ("-threads" if threaded else "")
             hxml = ROOT / "target/hxn/file" / binding / "build.hxml"
-            compiler = ["haxe", hxml, "-lib", "format:3.8.0", "-cp", ROOT / "packages/hxn-assets/src", "-cp", ROOT / "tests/assets", "-cp", ROOT / "examples/knowledge",
+            compiler = ["haxe", hxml, "-lib", "format:3.8.0", "-cp", ROOT / "packages/hxn-assets/src", "-cp", ROOT / "tests/assets",
                         "-D", "hxn_assets_dir=" + str(ROOT / "tests/fixtures/assets"), "--macro", "hxn.assets.Build.register()", "-main", options.main]
             for path in options.class_path: compiler += ["-cp",path]
             if target == "hl":

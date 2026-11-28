@@ -23,7 +23,6 @@ class TypedCheck {
 	}
 
 	public static function runChecks():Void {
-		KnowledgeCheck.runChecks();
 		check(TypedAssets.Start.name == "start" && TypedAssets.Start.lives == 3, "typed embedded JSON");
 		check(TypedAssets.Start.spawn.x == 1.5 && TypedAssets.Start.tags[0] == "first", "nested JSON shape");
 		check(TypedAssets.Serialized.join(",") == "1,2,3", "embedded Haxe-serialized values");
@@ -47,6 +46,7 @@ class TypedCheck {
 		check(LiveAssets.Count == 42, "custom runtime decoder");
 		check(LiveAssets.Image.pixels.toHex() == TypedAssets.Pixels.pixels.toHex(), "typed runtime image decoding");
 		check(LiveAssets.Json.enabled == true, "explicit dynamic JSON format");
+		check((LiveAssets.Reference.lore : String) == "ruin", "an @:assetValue abstract decodes as its underlying type");
 		LiveAssets.unload();
 		fails(() -> {
 			final value = LiveAssets.Level;
@@ -94,6 +94,7 @@ private class TypedSource implements AssetSource {
 			case "runtime/count.payload": Bytes.ofString("42");
 			case "runtime/image.png": TypedAssets.EncodedImage;
 			case "runtime/freeform.payload": Bytes.ofString('{"enabled":true}');
+			case "runtime/reference.payload": Bytes.ofString('{"id":"progress","lore":"ruin"}');
 			case _: throw "unknown source key";
 		});
 	}
