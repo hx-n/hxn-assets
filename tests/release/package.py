@@ -52,6 +52,8 @@ def main():
         file = package / "file"
         assets = package / "assets"
         merge(parts, "file", file, "file.hxn.json")
+        # hxn-assets is Haxe only, so no platform part makes its directory.
+        assets.mkdir(parents=True)
         for name, destination in (("hxn-file", file), ("hxn-assets", assets)):
             source = ROOT / "packages" / name
             for filename in ("README.md", "LICENSE"):
