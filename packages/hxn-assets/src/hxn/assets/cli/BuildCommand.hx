@@ -20,6 +20,11 @@ class BuildCommand implements hxn.cli.Command {
 	@:arg @:raw @:value("haxe arguments") var compiler:Array<String> = [];
 
 	public function run(context:Context):Int {
+		// The Haxe arguments start the raw argument, so a flag after them arrives there.
+		// Haxe has neither option, so either one is this command's.
+		jit = jit || compiler.contains("--jit");
+		noJit = noJit || compiler.contains("--no-jit");
+		compiler = [for (word in compiler) if (word != "--jit" && word != "--no-jit") word];
 		if (jit && noJit)
 			throw new Failure("choose --jit or --no-jit", 2);
 		if (compiler.length == 0)
