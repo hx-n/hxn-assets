@@ -1,214 +1,267 @@
 # Design
 
-This monorepo separates platform I/O (`packages/hxn-file`) from asset metadata
-and byte loading (`packages/hxn-assets`). hxn-file pins hxn 0.3.13 for generated
-bindings, and its haxelib installs prebuilt artifacts. hxn-assets is Haxe only.
-It uses those bindings through `FileSource`.
+This monorepo has two packages. `packages/hxn-file` does the platform I/O.
+`packages/hxn-assets` handles asset metadata and loads asset bytes. hxn-file
+pins hxn 0.3.13 to generate its bindings, and its haxelib installs prebuilt
+artifacts. hxn-assets is Haxe only. It uses the bindings of hxn-file through
+`FileSource`.
 
 ## File ownership and persistence
 
-`Storage` wraps a shared `StorageBackend`. Operations copy input strings/bytes
-before returning futures. Closing the facade prevents further calls; started
-operations retain shared state. Native blocking I/O runs through
-`hxn_future::spawn_blocking` with at most 16 operations per backend.
+`Storage` wraps a shared `StorageBackend`. Each operation copies its input
+strings and bytes before it returns a future. After you close the `Storage`
+facade, it accepts no more calls. Operations that already started keep the
+shared state. Native blocking I/O runs through `hxn_future::spawn_blocking`,
+with at most 16 operations for each backend.
 
-Assets are read-only. Saves and preferences have separate directories beneath
-an application namespace. Paths are relative, contain no traversal or platform
-reserved components, and are checked before use. Native directories are cap-std
-capabilities; resolving a symlink cannot grant access outside the opened root.
-Save replacement writes and syncs a temporary sibling, renames it, then syncs
-the directory on Unix. Preferences use independent files per hex-encoded key.
+Assets are read-only. Saves and preferences have separate directories under
+the namespace of the application. Paths are relative. They contain no traversal
+components and no components that the platform reserves. Each path is checked
+before use. Native directories are cap-std capabilities, so resolving a symlink
+cannot grant access outside the opened root.
 
-Native default data roots are Application Support on Apple platforms,
-LOCALAPPDATA on Windows, and XDG_DATA_HOME or HOME/.local/share on Linux.
-Apple bundle assets use NSBundle; Android assets use AAssetManager. Android
-requires its application host to initialize ndk-context. Explicit `dataRoot`
-is a parent directory: the application ID is appended to it.
+To replace a save, the backend writes a temporary file in the same directory
+and syncs it. Then it renames that file. On Unix, it then syncs the directory.
+Preferences use a separate file for each key, and each key is hex encoded.
 
-Whole-file reads and writes are limited to 64 MiB. Preferences are strings up
-to 64 KiB with keys up to 96 UTF-8 bytes. A missing preference differs from
-an empty stored string. Missing file reads reject their futures. Application IDs
-and portable relative paths are validated consistently across backends.
+The default native data root is Application Support on Apple platforms,
+LOCALAPPDATA on Windows, and XDG_DATA_HOME or HOME/.local/share on Linux. On
+Apple platforms, bundled assets are read through NSBundle. On Android, they are
+read through AAssetManager. The application host on Android must initialize
+ndk-context. Explicit `dataRoot` is a parent directory, and hxn-file appends
+the application ID to it.
+
+Each read or write of a whole file is limited to 64 MiB. Each preference is a
+string of up to 64 KiB, and its key has up to 96 UTF-8 bytes. Missing
+preferences are not the same as stored empty strings. If a file is missing, the
+future of its read is rejected. All backends check application IDs and portable
+relative paths with the same rules.
 
 ## Browser transport
 
-Bundled paths are encoded per URL segment and fetched relative to the assets
-base URL. Saves and preferences use separate keys in IndexedDB database
-`hxn-file:<application>` under the page origin. Results settle only after the
-transaction completes. Browser quota, private browsing and eviction remain
-browser policy; persistence failures reject futures.
+In the browser, each segment of a bundled path is URL encoded. The file is
+then fetched relative to the base URL of the assets. Saves and preferences use
+separate keys in the IndexedDB database `hxn-file:<application>`, under the
+origin of the web page. Results settle only after the transaction completes.
+The browser sets the policy for quota, private browsing and eviction. If the
+browser cannot persist the data, the future is rejected.
 
-A permanent mailbox coordinates Rust and the page service. Guest writes are
-copied synchronously before acknowledgment. Async fetch/IndexedDB results remain
-page-owned until Rust requests a sized synchronous copy. A pending entry retains
-the store until completion. The browser service bounds pending work to 16 and
-buffered data to 128 MiB; fetches time out after 30 seconds.
+Rust and the service in the web page coordinate through a permanent mailbox.
+Each write from the guest is copied synchronously before it is acknowledged.
+Results of asynchronous fetch and IndexedDB operations stay owned by the web
+page until Rust asks for a synchronous copy of a known size. Each pending entry
+keeps the store until the entry completes. The browser service allows at most
+16 pending jobs and 128 MiB of buffered data. Each fetch times out after 30
+seconds.
 
-Ash uses its host-agent/watch protocol. Threaded Emscripten uses a page agent and
-a private completion waiter; unthreaded Emscripten polls without blocking the
-page thread. The Haxe application receives results through hxn's event loop.
-These backends require a browser page; standalone WASI/Node is not a file backend.
+Ash uses its host-agent/watch protocol. Threaded Emscripten uses a page agent
+and a private waiter for completions. Unthreaded Emscripten polls, and it does
+not block the thread of the web page. The Haxe application receives the
+results through the event loop of hxn. These backends need a web page in a
+browser. Standalone WASI or Node is not a file backend.
 
 ## Asset declarations
 
-Use `@:build(hxn.assets.Assets.build())` on a class of annotated static fields
-without initializers. An asset field contains its payload. Embedded JSON becomes
-a Haxe literal checked against its declared anonymous structure or typedef;
-`Dynamic` accepts the decoded JSON value. String fields contain text, Bytes
-fields contain raw payload bytes, and ImageData contains decoded RGBA8 pixels.
-Fields are read-only bindings; contained objects and byte buffers remain mutable
-application values. Generated addresses live separately under `Class.addresses`.
-The generated `catalog()` returns a fresh descriptor snapshot.
+To declare assets, put `@:build(hxn.assets.Assets.build())` on a class of
+annotated static fields without initializers. Each asset field contains its
+payload. Embedded JSON becomes a Haxe literal, and that literal is checked
+against its declared anonymous structure or typedef. `Dynamic` accepts the
+decoded JSON value. String fields contain text, and Bytes fields contain the
+raw bytes of the payload. ImageData fields contain decoded RGBA8 pixels.
+
+The fields are read-only bindings. The objects and byte buffers in them are
+still mutable values that the application owns. The generated addresses are
+kept separately, under `Class.addresses`. The generated `catalog()` returns a
+fresh snapshot of the descriptors.
 
 | Metadata | Meaning |
 |---|---|
-| `@:asset("path")` | Asset source key; the field name is its logical address. |
+| `@:asset("path")` | Asset source key. The field name is its logical address. |
 | `@:asset("address", "path")` | Explicit logical address and source key. |
-| `@:contentAddressed` or `@:contentAddressed("sha256")` | Compute a content ID from source bytes; applicable to a field or declaration class. |
-| `@:dynamicAsset` | Load the field at runtime through the generated asynchronous `load(loader)` method. |
-| `@:assetFormat("json")` | Explicitly select json, text, binary, png, xml or haxe decoding. |
+| `@:contentAddressed` or `@:contentAddressed("sha256")` | Computes a content ID from the source bytes. It applies to a field or to a declaration class. |
+| `@:dynamicAsset` | Loads the field at runtime through the generated asynchronous `load(loader)` method. |
+| `@:assetFormat("json")` | Explicitly selects json, text, binary, png, xml or haxe decoding. |
 | `@:assetDecode(MyCodec.decode)` | Application `Bytes -> T` decoder for a dynamic field. |
 | `@:assetDependsOn(OtherField, ...)` | Dependencies on annotated fields in the same class. |
 | `@:assetGroup("name")` | Group lookup metadata. |
 | `@:assetLabels("label", ...)` | Label lookup metadata. |
 | `@:assetMediaType("type/subtype")` | Media type metadata. |
 
-Embedded source files resolve from `hxn_assets_dir` or `assets/`. Compilation
-rejects missing source files, nonportable/escaping paths, duplicate addresses,
-malformed annotations, unknown dependencies and cycles. Data that cannot be
-inferred/decoded at compilation requires a dynamic declaration or an explicit
-supported payload type. Binary bytes and decoded pixels are Haxe resources;
-JSON and text are literal values. XML is validated at compilation and its embedded
-text is parsed during field initialization. Plain Haxe-serialized values can
-be decoded and emitted as literals using `@:assetFormat("haxe")`; class instances
-and other values the compiler cannot express require an application runtime decoder.
-PNG parsing uses HaxeFoundation format with checked chunk lengths, bounded
-decompression and validated palette indices. The decoder supports non-interlaced
-8-bit RGB/grayscale and 1/2/4/8-bit indexed PNG. Other bit depths, interlaced PNG
-and other image encodings need an application decoder. ImageData is unpremultiplied, tightly packed RGBA8 with rows top first,
-limited to 64 MiB of decoded pixels. Creating a GPU texture remains an application
-operation requiring a graphics device.
+Embedded source files resolve from `hxn_assets_dir` or from `assets/`.
+Compilation rejects missing source files, nonportable or escaping paths,
+duplicate addresses, malformed annotations, unknown dependencies and cycles.
+If the compiler cannot infer or decode the data, the field needs a dynamic
+declaration or an explicit payload type that is supported. Binary bytes and
+decoded pixels become Haxe resources. JSON and text become literal values.
+
+XML is checked at compilation, and its embedded text is parsed during the
+initialization of the field. With `@:assetFormat("haxe")`, plain values that
+Haxe serialized are decoded and emitted as literals. Class instances, and other
+values that the compiler cannot express, need a runtime decoder from the
+application.
+
+PNG parsing uses HaxeFoundation format, with checked chunk lengths, bounded
+decompression and checked palette indices. The decoder supports non-interlaced
+PNG with 8-bit RGB or grayscale, and indexed PNG with 1, 2, 4 or 8 bits. Other
+bit depths, interlaced PNG and other image encodings need a decoder from the
+application. ImageData is unpremultiplied, tightly packed RGBA8, with the top
+row first. It holds at most 64 MiB of decoded pixels. Creating a GPU texture is
+an application operation, and it needs a graphics device.
 
 ### Dynamic fields
 
-`@:dynamicAsset` permits source keys whose bytes are unavailable at compilation.
-A field declared `Dynamic` receives raw Bytes for application decoding unless an
-explicit format/decoder is selected. A typed anonymous structure, typedef,
-array or scalar selects JSON decoding; String, Bytes, Xml and ImageData select
-their respective decoders. Expected JSON types generate runtime validation of
-required/optional fields, nested structures, arrays, nullability and primitive
-values. Class-valued or recursive schemas require `@:assetDecode`, whose return
-type is checked by Haxe. The format annotation can override inference.
+`@:dynamicAsset` permits source keys whose bytes are not available at
+compilation. If no explicit format or decoder is selected, each field declared
+`Dynamic` receives raw Bytes, and the application decodes them. Typed
+anonymous structures, typedefs, arrays and scalars select JSON decoding.
+String, Bytes, Xml and ImageData each select their own decoder.
 
-The generated `load(loader):Future<Unit>` loads all dynamic fields in declaration
-order, decodes into temporary values and publishes them together after success.
-Access before completion throws. Failure publishes no partial group. Repeated
-loads and `unload()` supersede older pending results; started source operations
-still finish. `unload()` releases dynamic field bindings. Loader byte-cache
-invalidation is separate: use AssetLoader.unload/clear when a source revision
-changes. Embedded fields remain available independently of this lifecycle.
+Each expected JSON type generates runtime checks of required and optional
+fields, nested structures, arrays, nullability and primitive values. Schemas
+with class values or recursion need `@:assetDecode`, and Haxe checks the return
+type of that decoder. The format annotation can override the inferred format.
+
+The generated `load(loader):Future<Unit>` loads all dynamic fields in
+declaration order. It decodes them into temporary values. After the whole load
+succeeds, it publishes them together. Access to a field before the load
+completes throws. If the load fails, it publishes no part of the group.
+
+Each later load, and each `unload()`, supersedes older pending results. Source
+operations that already started still finish. `unload()` releases the bindings
+of the dynamic fields. Invalidation of the byte cache in the loader is
+separate. If a source revision changes, use AssetLoader.unload or
+AssetLoader.clear. Embedded fields stay available, independent of this
+lifecycle.
 
 ### Catalog generation and staging
 
-Content addressing is opt-in and hashes exact source bytes, independently of
-the decoded Haxe value. A dynamic field requesting a content ID must supply
-known bytes at compilation. Generated typed metadata carries descriptors into
-staging. Source files are compiler dependencies, including embedded binary
-resources, so asset edits invalidate cached declaration modules.
+Content addressing is opt-in. It hashes the exact source bytes, independent of
+the decoded Haxe value. If a dynamic field requests a content ID, it must
+supply bytes that are known at compilation. Generated typed metadata carries
+the descriptors into staging. Source files, including embedded binary
+resources, are compiler dependencies, so each asset edit invalidates the cached
+declaration modules.
 
-Compiler staging copies selected source files and writes the combined catalog
-to `.hxn-assets.json`. Missing dynamic sources and remote URIs remain descriptors for the runtime
-provider. All included declaration classes share the staged address namespace;
-addresses must be unique across those classes. Hashes are verified against copied
-bytes before writing the manifest. Each class's catalog contains its own entries.
-Direct AssetCatalog construction and JSON imports support provider/import
-boundaries and low-level validation tests. Providers acquire no service dependency.
+Compiler staging copies the selected source files and writes the combined
+catalog to `.hxn-assets.json`. Missing dynamic sources and remote URIs stay as
+descriptors for the runtime provider. All included declaration classes share
+the staged address namespace, and each address must be unique across those
+classes. Staging checks the hashes against the copied bytes before it writes
+the manifest. The catalog of each class contains its own entries.
+
+Direct AssetCatalog construction and JSON imports are for provider and import
+boundaries, and for low-level validation tests. Providers acquire no
+dependency on a service.
 
 ## Remote values and streams
 
 Dynamic `@:asset` declarations accept HTTP, HTTPS, WS and WSS URIs. URI metadata
-never causes network access during compilation. Credentials in URI user-info
-and URI fragments are rejected. HTTP(S) fields can resolve typed values;
-WS(S) fields must be `AssetStream<T>`. HTTP stream fields are Bytes chunks
-unless an application supplies a framing decoder. Network chunks do not imply
-JSON/message boundaries. Local source keys remain portable relative paths.
+never causes network access during compilation. Credentials in the user-info
+part of a URI are rejected, and URI fragments are rejected too. HTTP and HTTPS
+fields can resolve typed values. WS and WSS fields must be `AssetStream<T>`.
 
-`RemoteSource` implements AssetSource and StreamingAssetSource. Its optional
-borrowed local fallback can be a FileSource. AssetLoader.openStream loads byte
-dependencies, then opens the stream without caching its unbounded sequence.
-There is no whole-stream content digest. Runtime catalog snapshots can still
-supply content IDs for bounded downloads verified by the loader before decoding.
+If the application supplies no framing decoder, HTTP stream fields are Bytes
+chunks. Network chunks do not imply JSON or message boundaries. Local source
+keys stay portable relative paths.
 
-`AssetStream<T>` wraps a pull driver. Each `next()` returns a future containing
-`done`, nullable `value` and the WebSocket `text` flag. A null value or an empty
-message differs from end. Only one reader is pending per connection, including
-mapped views; closing any view closes their shared driver. An explicit close
-rejects a pending `next()` and finishes active `listen` consumers normally. `listen` pulls after
-each synchronous handler returns, and its returned function cancels consumption.
-Use explicit next calls when application work must finish before the next pull.
-The generated asset-group load opens stream objects without waiting for a first
-message; stream errors arrive on reads. Group failure/unload/reload closes owned
-streams, including those opened before a later field fails. No reconnect is hidden
-inside the transport.
+`RemoteSource` implements AssetSource and StreamingAssetSource. It has an
+optional local fallback that it borrows, and that fallback can be a FileSource.
+AssetLoader.openStream loads the byte dependencies first. Then it opens the
+stream, and it does not cache the unbounded sequence of the stream. Streams
+have no content digest for the whole stream. Runtime catalog snapshots can
+still supply content IDs for bounded downloads, and the loader checks those
+downloads before it decodes them.
 
-The native URI backend is provided by hxn-file alongside platform I/O. It uses
-ureq for HTTP(S) and tungstenite for WS(S), with certificate verification through
-rustls. Browser operations reuse the page-owned mailbox and native Future queues;
-they do not retain transient guest pointers. The page fetches HTTP bodies and owns
-WebSockets. Streaming sockets keep its event loop live, even without a pending
-read. Native HTTP reads pull chunks; WebSocket reads preserve complete message
-boundaries, including fragmented protocol frames and empty messages.
+`AssetStream<T>` wraps a pull driver. Each `next()` returns a future that
+contains `done`, the nullable `value` and the WebSocket `text` flag. Null
+values and empty messages are not the same as the end of the stream. Each
+connection has only one pending reader, and this includes mapped views. Closing
+any view closes the driver that the views share. Each explicit close rejects a
+pending `next()`, and it finishes active `listen` consumers normally.
 
-RemoteOptions defaults are 30-second connection/read timeouts, a 16 MiB snapshot
-or message limit and 64 KiB HTTP chunks. Configuration is bounded below 64 MiB
-per result, at most 1 MiB per HTTP chunk, 32 headers and 16 subprotocols.
-Native connection count is bounded to 64; one operation is pending per connection.
-The browser shares the file bridge's 16-job and 128 MiB owned-buffer budgets and
-caps queued WebSocket messages at 16. An oversized message or a full browser queue
-fails/closes the stream; it never grows an unbounded message cache. Cancellation
-settles pending reads and closes/aborts transport work. Application-owned returned
-values are outside the stream queue's budget.
+`listen` pulls after each synchronous handler returns. The function that
+`listen` returns cancels consumption. If application work must finish before
+the next pull, use explicit `next()` calls.
 
-Applications supply headers and subprotocols at runtime. Browser fetch uses CORS
-and omits credentials; browser WebSockets use browser-controlled cookies and can
-use subprotocols or signed URIs. They cannot set arbitrary request headers.
-Native caCertificates explicitly replaces the default trust roots with supplied
-PEM roots for private/self-hosted services; browser trust remains browser policy.
-The SDK has no production certificate-verification bypass. Mobile application
-hosts supply their platform network permissions and decide suspend/reconnect
-policy. Embedded assets require no live network or transport initialization.
+The generated load of an asset group opens the stream objects without waiting
+for a first message. Stream errors arrive on reads. Failure, unload or reload
+of the group closes the streams that it owns. This includes streams that
+opened before a later field failed. The transport has no hidden reconnect.
+
+hxn-file provides the native URI backend, together with platform I/O. It uses
+ureq for HTTP and HTTPS, and tungstenite for WS and WSS. Certificate
+verification goes through rustls. Browser operations reuse the mailbox that the
+web page owns and the native Future queues. They do not keep transient guest
+pointers.
+
+The web page fetches HTTP bodies and owns the WebSockets. Streaming sockets
+keep the event loop of the web page live, even without a pending read. Native
+HTTP reads pull chunks. WebSocket reads keep complete message boundaries,
+including fragmented protocol frames and empty messages.
+
+RemoteOptions has these defaults: 30-second timeouts for connection and read,
+a limit of 16 MiB for each snapshot or message, and 64 KiB HTTP chunks.
+Configuration is bounded below 64 MiB for each result, at most 1 MiB for each
+HTTP chunk, 32 headers and 16 subprotocols. Native code allows at most 64
+connections, and one pending operation for each connection.
+
+The browser shares the budgets of the file bridge, which are 16 jobs and 128
+MiB of owned buffers. It allows at most 16 queued WebSocket messages. If a
+message is too large, or the browser queue is full, the stream fails and
+closes. The stream never grows a message cache without a bound. Cancellation
+settles pending reads, and it closes or aborts the transport work. Returned
+values that the application owns are outside the budget of the stream queue.
+
+Applications supply headers and subprotocols at runtime. Browser fetch uses
+CORS and omits credentials. Browser WebSockets use cookies that the browser
+controls, and they can use subprotocols or signed URIs. Browser WebSockets
+cannot set arbitrary request headers.
+
+On native targets, caCertificates explicitly replaces the default trust roots
+with PEM roots that the application supplies, for private or self-hosted
+services. In the browser, trust stays browser policy. The SDK has no production
+bypass for certificate verification. Mobile application hosts supply the
+network permissions of their platform, and they decide the policy for suspend
+and reconnect. Embedded assets need no live network and no transport
+initialization.
 
 ## Catalogs and loading
 
-`AssetCatalog` owns defensive copies of descriptors. Addresses are unique;
-unknown dependencies and cycles are rejected. It supports address, group and
-label lookups and dependency order. JSON catalogs use schema version 1.
-An optional content ID is `sha256:` followed by a lowercase hexadecimal digest.
+`AssetCatalog` owns defensive copies of the descriptors. Each address is
+unique, and the catalog rejects unknown dependencies and cycles. It supports
+lookups by address, group and label, and it supports dependency order. JSON
+catalogs use schema version 1. Content IDs are optional. Each one is `sha256:`
+followed by a lowercase hexadecimal digest.
 
-`AssetLoader` is used on the Haxe event thread. It loads dependencies before the
-requested payload, deduplicates pending reads and cache entries by content ID
-(or address when absent), verifies content IDs before caching, and returns
-copies of cached bytes. Defaults are 64 MiB of cached bytes and 16 pending
-source reads. Cache eviction uses least-recently-used entries. Per-key generations
-and a global clear epoch keep stale completions from repopulating invalidated
-entries. A caller already holding a future still receives that operation's result.
+Applications use `AssetLoader` on the Haxe event thread. It loads the
+dependencies before the requested payload. It deduplicates pending reads and
+cache entries by content ID. If an entry has no content ID, the loader uses its
+address instead. The loader checks content IDs before it caches bytes, and it
+returns copies of the cached bytes.
 
-`AssetSource` provides byte reads; `CatalogSource` provides catalogs.
-`FileSource` borrows a Storage; `StaticCatalog` returns an existing catalog.
-Providers do not imply authentication or a service dependency.
+The defaults are 64 MiB of cached bytes and 16 pending source reads. The cache
+evicts the least recently used entries. Generations for each key, and a global
+clear epoch, keep stale completions from repopulating invalidated entries.
+Callers that already hold a future still receive the result of that operation.
+
+`AssetSource` provides byte reads. `CatalogSource` provides catalogs.
+`FileSource` borrows a Storage. `StaticCatalog` returns an existing catalog.
+Providers do not imply authentication or a dependency on a service.
 
 ## Compiler and CLI integration
 
-The hxn-file init macro copies selected assets and the browser module next to
-compiler output. hxn-assets installs its catalog/staging macro and marks staging
-as managed, so the lower-level macro does not also copy assets.
-Directory import without declarations uses a source walker that rejects escaping
-symlinks, cycles and case-insensitive name collisions. Staging copies selected
-entries and writes `.hxn-assets.json`; it does
-not remove unrelated or old files in the destination. CLI staging requires an
-output directory outside the source tree.
+The init macro of hxn-file copies the selected assets and the browser module
+next to the compiler output. hxn-assets installs its catalog and staging macro
+and marks staging as managed, so the lower-level macro does not also copy the
+assets.
+
+To import a directory without declarations, hxn-assets uses a source walker.
+The walker rejects escaping symlinks, cycles and case-insensitive name
+collisions. Staging copies the selected entries and writes `.hxn-assets.json`.
+It does not remove unrelated or old files in the destination. CLI staging
+requires an output directory outside the source tree.
 
 The hxn-assets haxelib declares the `assets` namespace in `hxn.cli` metadata.
-Its Haxe tool accepts the version-1 command request and implements `catalog` and
-`stage`. Consumers invoke it through hxn using an installed haxelib. Test hosts
-and fixtures are separate from this public tool.
+Its Haxe tool accepts version 1 of the command request, and it implements
+`catalog` and `stage`. Consumers run the tool through hxn, from an installed
+haxelib. Test hosts and fixtures are separate from this public tool.

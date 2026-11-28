@@ -29,21 +29,21 @@ class GameAssets {
 trace(GameAssets.Start.name); // decoded data embedded at compilation
 ```
 
-Mark runtime data with `@:dynamicAsset`. `GameAssets.load(loader)` asynchronously
-loads and decodes those fields through an `AssetLoader`; read them after it
-completes. A declared payload type selects the decoder and validates the value.
+Mark runtime data with `@:dynamicAsset`. `GameAssets.load(loader)` loads and
+decodes those fields through an `AssetLoader`, and returns a future. Read the
+fields after the future completes. A declared payload type selects the decoder and validates the value.
 An untyped dynamic field receives raw bytes for application decoding.
 `@:assetDecode(MyCodec.decode)` supplies a custom `Bytes -> T` decoder.
 
 RemoteSource supports HTTP(S) values and byte-chunk streams, and WS(S) message
-streams. `AssetStream<T>.next()` returns a future of `{done, value, text}`;
-`listen` consumes messages and `close` cancels the connection. Use a
-`RemoteSource` with a borrowed FileSource fallback when a catalog mixes local
-and remote keys. The stream's payload type selects per-message decoding.
+streams. `AssetStream<T>.next()` returns a future of `{done, value, text}`.
+`listen` reads messages, and `close` cancels the connection. If a catalog has
+local and remote keys, use a `RemoteSource` with a borrowed FileSource as its
+fallback. The payload type of the stream selects the decoder of each message.
 
 The macro generates the catalog and optional SHA-256 IDs. Provider-based loading
 uses `GameAssets.catalog()` and `GameAssets.addresses.Start`. `FileSource` borrows
-an hxn-file Storage; custom sources return `hxn.Future<Bytes>`.
+an hxn-file Storage, and custom sources return `hxn.Future<Bytes>`.
 
 Another build macro can extend the declarations: it changes the fields of
 `Context.getBuildFields()`, then returns `hxn.assets.Assets.process(fields)`,
@@ -56,9 +56,12 @@ hxn assets catalog --source assets --out catalog.json --content-addressed
 hxn assets stage --source assets --out build/assets --content-addressed
 ```
 
-See [types, metadata and lifecycle](https://github.com/hx-n/hxn-assets/blob/main/docs/design.md#asset-declarations),
-[conventions](https://github.com/hx-n/hxn-assets/blob/main/docs/conventions.md) and
-[codec notices](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/third-party/NOTICES.md).
+Read the [design](https://github.com/hx-n/hxn-assets/blob/main/docs/design.md#asset-declarations)
+for types, metadata and lifecycle. The
+[conventions](https://github.com/hx-n/hxn-assets/blob/main/docs/conventions.md)
+cover the rules for changes.
+The [codec notices](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/third-party/NOTICES.md)
+cover the PNG decoder.
 
 A typed payload can hold an abstract marked `@:assetValue`, which decodes from
 JSON as its underlying type. [hxn-graphdb](https://github.com/hx-n/hxn-graphdb)
@@ -66,6 +69,6 @@ marks its `KnowledgeRef` that way, so its annotated typedefs can be asset types.
 
 ## Logging
 
-Diagnostics use core `hxn.Log` with target `hxn.assets`.
-The application owns `Log.level` and `Log.sink`; frame loops drain native
-records at `hxn.Loop.sync()`, and idle background work uses `Log.flush()`.
+Diagnostics use core `hxn.Log` with target `hxn.assets`. The application owns
+`Log.level` and `Log.sink`. Frame loops drain native records at
+`hxn.Loop.sync()`, and idle background work uses `Log.flush()`.

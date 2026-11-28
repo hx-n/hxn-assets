@@ -4,10 +4,11 @@
 [![Native](https://github.com/hx-n/hxn-assets/actions/workflows/native.yml/badge.svg)](https://github.com/hx-n/hxn-assets/actions/workflows/native.yml)
 [![Browser](https://github.com/hx-n/hxn-assets/actions/workflows/browser.yml/badge.svg)](https://github.com/hx-n/hxn-assets/actions/workflows/browser.yml)
 
-Two Haxe packages share this workspace. **hxn-file** provides asynchronous file
-access and application persistence. **hxn-assets** builds on it with typed,
-annotated assets, dependency loading and optional content addressing. Both work
-on native and browser runtimes through hxn; applications can use hxn-file alone.
+Two Haxe packages share this workspace. hxn-file gives asynchronous file
+access and application persistence. hxn-assets builds on it with typed,
+annotated assets, dependency loading and optional content addressing. Both run
+on native and browser runtimes through hxn. An application can use hxn-file
+alone.
 
 ```text
 haxelib install hxn-assets 0.3.0
@@ -17,8 +18,9 @@ This installs hxn-file too. Use `haxelib install hxn-file 0.3.0` for file I/O al
 
 ## hxn-file: files, saves and preferences
 
-Read bundled bytes, write application-scoped saves and store string preferences.
-Operations return `hxn.Future`; browser persistence uses IndexedDB.
+Read bundled bytes, write saves for the application, and store string
+preferences. Operations return `hxn.Future`. In a web page, the data is in
+IndexedDB.
 
 ```haxe
 final files = new hxn.file.Storage("com.example.game");
@@ -28,16 +30,17 @@ files.writeSave("slots/one.bin", haxe.io.Bytes.ofString("checkpoint"))
 files.setPreference("language", "en");
 ```
 
-Bundled files live in `assets/` by default. Keep `files` while using it and call
-`close()` when finished; failed operations reject their futures.
+Bundled files are in `assets/` by default. Keep `files` while you use it, and
+call `close()` at the end. A failed operation rejects its future.
 See the [hxn-file API](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-file/README.md)
 for roots, limits and mobile packaging.
 
 ## hxn-assets: annotated, typed payloads
 
-Declare assets with metadata rather than writing catalog entries or hashes.
-Known data is decoded and embedded at compile time: JSON becomes typed Haxe
-values, text becomes `String`, binary becomes `Bytes`, and PNG becomes `ImageData`.
+Declare assets with metadata instead of catalog entries or hashes. Data that
+is known at compile time is decoded and embedded. JSON becomes typed Haxe
+values, text becomes `String`, binary data becomes `Bytes`, and PNG becomes
+`ImageData`.
 
 ```haxe
 typedef LevelData = {name:String, lives:Int};
@@ -55,8 +58,8 @@ With `assets/levels/start.json` containing `{"name":"start","lives":3}`,
 `GameAssets.catalog()` and `GameAssets.addresses.Start` provide the generated
 catalog and logical address for provider-based loading.
 
-Mark runtime-only data with `@:dynamicAsset`; its declared type selects decoding
-when `GameAssets.load(loader)` completes. `RemoteSource` supports HTTP(S) values
+Mark data that exists only at runtime with `@:dynamicAsset`. Its declared type
+selects the decoder that `GameAssets.load(loader)` uses. `RemoteSource` supports HTTP(S) values
 and byte streams, and typed WS(S) message streams. `AssetLoader` loads
 dependencies, verifies content IDs and caches bounded byte payloads.
 See the [hxn-assets API](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/README.md)
@@ -67,6 +70,6 @@ from assets and live state into an embedded graph database.
 
 The [design](https://github.com/hx-n/hxn-assets/blob/main/docs/design.md) and
 [conventions](https://github.com/hx-n/hxn-assets/blob/main/docs/conventions.md)
-cover ownership, platform behavior and verification. Each package retains its
-own license and third-party notices: [hxn-file](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-file/third-party/NOTICES.md)
+cover ownership, platform behavior and verification. Each package keeps its
+own license and third-party notices, for [hxn-file](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-file/third-party/NOTICES.md)
 and [hxn-assets](https://github.com/hx-n/hxn-assets/blob/main/packages/hxn-assets/third-party/NOTICES.md).
