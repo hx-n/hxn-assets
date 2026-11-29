@@ -1,1 +1,1 @@
-{"author":{"id":"585844baa6074d44d241f46aa7c9f21ff46653adf617d7f070fbfe327626c989"},"ops":[{"type":5,"timestamp":1795890030,"nonce":"h4SXK7waQXO+BLZJmQALoclok/E=","added":["debt","area:assets","priority:high"],"removed":null}]}
+{"author":{"id":"585844baa6074d44d241f46aa7c9f21ff46653adf617d7f070fbfe327626c989"},"ops":[{"type":3,"timestamp":1795910657,"nonce":"4OZaKIlNNaTJ/7xqSnBTs1bZmRM=","message":"Released in hxn-assets and hxn-file 0.3.0, tag v0.3.0 on 38233a7772735645c49256b1f2f7b6b91138d5f1. The split itself is 7159f83.","files":null}]}
