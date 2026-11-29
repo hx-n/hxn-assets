@@ -2,7 +2,7 @@
 
 This monorepo has two packages. `packages/hxn-file` does the platform I/O.
 `packages/hxn-assets` handles asset metadata and loads asset bytes. hxn-file
-pins hxn 0.3.13 to generate its bindings, and its haxelib installs prebuilt
+pins hxn 0.3.14 to generate its bindings, and its haxelib installs prebuilt
 artifacts. hxn-assets is Haxe only. It uses the bindings of hxn-file through
 `FileSource`.
 

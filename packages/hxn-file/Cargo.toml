@@ -14,7 +14,7 @@ name = "hxn_file"
 library = "file"
 haxelib = "hxn-file"
 contributors = ["darmie"]
-releasenote = "Built with hxn 0.3.13, whose release libraries hold only the code that they use. Reads the assets of an APK that hxn builds, and takes the activity from the hxn-window host."
+releasenote = "Built with hxn 0.3.14, so it links into one program with other hxn libraries that are built for release. Its wasm libraries are built without link-time optimization."
 haxe = "../../tests/check"
 init = ["hxn.file.Init.register()"]
 haxe-flags = ["-D", "hxn_assets_dir=../../tests/fixtures/assets"]

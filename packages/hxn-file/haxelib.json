@@ -1,11 +1,11 @@
 {
   "name": "hxn-file",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Asynchronous files, application persistence and remote URI I/O for Haxe",
   "url": "https://github.com/hx-n/hxn-assets",
   "license": "Apache",
   "tags": ["hxcpp", "hashlink", "cppia", "native", "cross", "wasm"],
   "contributors": ["darmie"],
-  "releasenote": "Built with hxn 0.3.13, whose release libraries hold only the code that they use. Reads the assets of an APK that hxn builds, and takes the activity from the hxn-window host.",
-  "dependencies": { "hxn": "0.3.13" }
+  "releasenote": "Built with hxn 0.3.14, so it links into one program with other hxn libraries that are built for release. Its wasm libraries are built without link-time optimization.",
+  "dependencies": { "hxn": "0.3.14" }
 }

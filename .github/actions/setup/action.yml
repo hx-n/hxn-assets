@@ -10,12 +10,12 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: hx-n/hxn
-        ref: v0.3.13
+        ref: v0.3.14
         path: tests/.tools/hxn
     - uses: dtolnay/rust-toolchain@master
       with:
         toolchain: nightly-2026-08-25
-        components: rust-src, rustfmt, clippy
+        components: rust-src, rustfmt, clippy, llvm-tools
     - uses: Swatinem/rust-cache@v2
     - if: runner.os == 'Windows' || (runner.os == 'Linux' && runner.arch != 'ARM64')
       uses: krdlab/setup-haxe@v1
@@ -39,7 +39,7 @@ runs:
         python-version: '3.12'
     - shell: bash
       run: |
-        haxelib install hxn 0.3.13 --always --quiet
+        haxelib install hxn 0.3.14 --always --quiet
         haxelib install format 3.8.0 --always --quiet
     - if: inputs.runtime != 'checks'
       shell: bash

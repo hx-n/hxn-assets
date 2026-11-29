@@ -1,7 +1,7 @@
 # hxn-assets
 
 ```text
-haxelib install hxn-assets 0.3.0
+haxelib install hxn-assets 0.3.1
 ```
 
 Declare assets in Haxe metadata and read them as their actual data types.
