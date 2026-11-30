@@ -1,3 +1,5 @@
+0.3.2: hxn-file is built with hxn 0.3.17. Its release libraries for macOS and iOS link into a program that needs Rust compiler builtins, such as a CPPIA host with hxn-graphdb.
+
 0.3.1: hxn-file is built with hxn 0.3.14, so it links into one program with other hxn libraries that are built for release, such as hxn-window and hxn-graphdb. Its wasm libraries are built without link-time optimization.
 
 0.3.0: The knowledge graph moved to its own library, [hxn-graphdb](https://github.com/hx-n/hxn-graphdb). hxn-assets is Haxe only, with no native library. `hxn assets build` is gone, because it only chose the graph engine. A typed dynamic payload decodes an abstract marked `@:assetValue` as its underlying type, as hxn-graphdb's `KnowledgeRef` is marked. hxn-file reads the assets of an APK that hxn builds, and takes the VM and the activity from the hxn-window host. Both packages use hxn 0.3.13, whose release libraries hold only the code that they use.

@@ -1,17 +1,17 @@
 {
   "name": "hxn-assets",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "Apache",
   "url": "https://github.com/hx-n/hxn-assets",
   "description": "Typed assets, catalogs and asynchronous loading for Haxe",
   "contributors": [
     "darmie"
   ],
-  "releasenote": "Depends on hxn-file 0.3.1, which links into one program with other hxn libraries that are built for release.",
+  "releasenote": "Depends on hxn-file 0.3.2, whose release libraries link on macOS and iOS when a program needs Rust compiler builtins.",
   "classPath": "src",
   "dependencies": {
-    "hxn": "0.3.14",
-    "hxn-file": "0.3.1",
+    "hxn": "0.3.17",
+    "hxn-file": "0.3.2",
     "format": "3.8.0"
   },
   "hxn": {
