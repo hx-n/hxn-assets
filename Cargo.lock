@@ -201,8 +201,8 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "hxn"
-version = "0.3.17"
-source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.17#2c9729f6b28122da5bb841f5a2809ec817827ab4"
+version = "0.3.18"
+source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.18#a4e6b8d168e0068bfde42d4d3ea812bf58411256"
 dependencies = [
  "hxn-abi",
  "hxn-macros",
@@ -210,12 +210,12 @@ dependencies = [
 
 [[package]]
 name = "hxn-abi"
-version = "0.3.17"
-source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.17#2c9729f6b28122da5bb841f5a2809ec817827ab4"
+version = "0.3.18"
+source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.18#a4e6b8d168e0068bfde42d4d3ea812bf58411256"
 
 [[package]]
 name = "hxn-file"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "cap-std",
  "cc",
@@ -232,8 +232,8 @@ dependencies = [
 
 [[package]]
 name = "hxn-future"
-version = "0.3.17"
-source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.17#2c9729f6b28122da5bb841f5a2809ec817827ab4"
+version = "0.3.18"
+source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.18#a4e6b8d168e0068bfde42d4d3ea812bf58411256"
 dependencies = [
  "hxn-abi",
  "krio-core",
@@ -243,8 +243,8 @@ dependencies = [
 
 [[package]]
 name = "hxn-macros"
-version = "0.3.17"
-source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.17#2c9729f6b28122da5bb841f5a2809ec817827ab4"
+version = "0.3.18"
+source = "git+https://github.com/hx-n/hxn.git?tag=v0.3.18#a4e6b8d168e0068bfde42d4d3ea812bf58411256"
 
 [[package]]
 name = "hybrid-array"

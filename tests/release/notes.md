@@ -1,3 +1,5 @@
+0.3.3: hxn-file is built with hxn 0.3.18. hxn-file and hxn-assets depend on hxn, hxn-file and format with no version, so haxelib takes a dev link or the installed version of each.
+
 0.3.2: hxn-file is built with hxn 0.3.17. Its release libraries for macOS and iOS link into a program that needs Rust compiler builtins, such as a CPPIA host with hxn-graphdb.
 
 0.3.1: hxn-file is built with hxn 0.3.14, so it links into one program with other hxn libraries that are built for release, such as hxn-window and hxn-graphdb. Its wasm libraries are built without link-time optimization.

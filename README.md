@@ -11,10 +11,10 @@ on native and browser runtimes through hxn. An application can use hxn-file
 alone.
 
 ```text
-haxelib install hxn-assets 0.3.2
+haxelib install hxn-assets 0.3.3
 ```
 
-This installs hxn-file too. Use `haxelib install hxn-file 0.3.2` for file I/O alone.
+This installs hxn-file too. Use `haxelib install hxn-file 0.3.3` for file I/O alone.
 
 ## hxn-file: files, saves and preferences
 

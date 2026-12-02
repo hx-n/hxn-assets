@@ -1,11 +1,12 @@
 {
   "name": "hxn-file",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Asynchronous files, application persistence and remote URI I/O for Haxe",
   "url": "https://github.com/hx-n/hxn-assets",
   "license": "Apache",
   "tags": ["hxcpp", "hashlink", "cppia", "native", "cross", "wasm"],
   "contributors": ["darmie"],
-  "releasenote": "Built with hxn 0.3.17, whose release libraries link on macOS and iOS when a program needs Rust compiler builtins.",
-  "dependencies": { "hxn": "0.3.17" }
+  "releasenote": "Built with hxn 0.3.18. Depends on hxn with no version, so haxelib takes a dev link to hxn or the installed hxn.",
+  "hxn": { "version": "0.3.18" },
+  "dependencies": { "hxn": "" }
 }

@@ -1,7 +1,7 @@
 # hxn-file
 
 ```text
-haxelib install hxn-file 0.3.2
+haxelib install hxn-file 0.3.3
 ```
 
 Read bundled assets and persist application saves and string preferences through

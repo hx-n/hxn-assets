@@ -14,7 +14,7 @@ name = "hxn_file"
 library = "file"
 haxelib = "hxn-file"
 contributors = ["darmie"]
-releasenote = "Built with hxn 0.3.17, whose release libraries link on macOS and iOS when a program needs Rust compiler builtins."
+releasenote = "Built with hxn 0.3.18. Depends on hxn with no version, so haxelib takes a dev link to hxn or the installed hxn."
 haxe = "../../tests/check"
 init = ["hxn.file.Init.register()"]
 haxe-flags = ["-D", "hxn_assets_dir=../../tests/fixtures/assets"]

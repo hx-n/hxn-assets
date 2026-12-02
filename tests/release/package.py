@@ -38,8 +38,8 @@ def main():
     args = parser.parse_args()
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
     asset = json.loads((ROOT / "packages/hxn-assets/haxelib.json").read_text())
-    assert asset["version"] == asset["dependencies"]["hxn-file"] == version
-    assert asset["dependencies"]["hxn"] == "0.3.17"
+    assert asset["version"] == version
+    assert asset["dependencies"] == {"hxn": "", "hxn-file": "", "format": ""}
     ref = os.environ.get("GITHUB_REF", "")
     if ref.startswith("refs/tags/"):
         assert ref == "refs/tags/v" + version, "tag and package versions differ"
@@ -76,13 +76,14 @@ def main():
             assert {"haxelib.json", "README.md", "LICENSE", "extraParams.hxml", "third-party/NOTICES.md", f"skills/{name}/SKILL.md"} <= paths
             meta = json.loads(archive.read("haxelib.json"))
             assert meta["name"] == name and meta["version"] == version
-            assert meta["dependencies"]["hxn"] == "0.3.17"
+            assert meta["dependencies"]["hxn"] == ""
             assert path.stat().st_size < LIMIT, f"{path.name} is {path.stat().st_size} bytes, more than haxelib accepts"
             assert not any(p.startswith(("tests/", "adapters/", "target/")) for p in paths)
             if name == "hxn-file":
                 assert {p.split("/")[1] for p in paths if p.startswith("native/")} == TARGETS
                 assert "page/hxn_file.mjs" in paths
                 assert "sources/hxn/file/Init.hx" in paths
+                assert meta["hxn"]["version"] == "0.3.18"
             else:
                 assert not any(p.startswith(("native/", "variants/")) for p in paths)
                 assert not any(p.endswith(".rs") or p.endswith("Cargo.toml") for p in paths)
